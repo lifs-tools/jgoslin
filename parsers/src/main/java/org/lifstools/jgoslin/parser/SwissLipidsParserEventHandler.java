@@ -203,7 +203,8 @@ public class SwissLipidsParserEventHandler extends LipidBaseParserEventHandler {
         currentFa.setNumCarbon(node.getInt());
     }
 
-    // TG 48:1-FA16:0: the total fatty acyl composition with one resolved fatty acyl chain
+    // TG 48:1-FA16:0: the total fatty acyl composition with one resolved fatty acyl chain,
+    // which is written before the sum of the other chains: TG 16:0_32:1
     private void oneResolvedFa(TreeNode node) {
         setLipidLevel(LipidLevel.MOLECULAR_SPECIES);
         allowClassShift = false;
@@ -211,6 +212,8 @@ public class SwissLipidsParserEventHandler extends LipidBaseParserEventHandler {
         FattyAcid resolved = faList.get(1);
         total.setNumCarbon(Math.max(2, total.getNumCarbon() - resolved.getNumCarbon()));
         total.getDoubleBonds().setNumDoubleBonds(Math.max(0, total.getDoubleBonds().getNumDoubleBonds() - resolved.getDoubleBonds().getNumDoubleBonds()));
+        faList.remove(0);
+        faList.add(total);
     }
 
     private void setHeadGroupNameSe(TreeNode node) {

@@ -18,6 +18,9 @@ package org.lifstools.jgoslin.domain;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Molecular species level according to the 2020 update of the Liebisch shorthand
@@ -27,6 +30,35 @@ import java.util.Collections;
  * @see LipidLevel
  */
 public class LipidMolecularSpecies extends LipidSpecies {
+
+    /**
+     * Classes with three chains in their name, of which the last one is bound
+     * to the nitrogen of the head group.
+     */
+    private static final Set<String> N_ACYL_CHAIN_LAST = Set.of("NAPE", "PS-NAc");
+
+    /**
+     * Order of the chains on molecular species level: ether before ester
+     * chains, then by number of C-atoms and of double bonds, as they are
+     * written in the name. Mass and name make the order independent of the
+     * input for chains that only differ in their functional groups.
+     */
+    private static final Comparator<FattyAcid> MOLECULAR_SPECIES_ORDER = Comparator
+            .comparingInt((FattyAcid fatty_acid) -> bondTypeRank(fatty_acid.lipidFaBondType))
+            .thenComparingInt(fatty_acid -> fatty_acid.computeAndCopyElements().get(Element.C))
+            .thenComparingInt(FattyAcid::getNDoubleBonds)
+            .thenComparingDouble(fatty_acid -> fatty_acid.computeAndCopyElements().getMass())
+            .thenComparing(fatty_acid -> fatty_acid.toString(LipidLevel.MOLECULAR_SPECIES));
+
+    // the constants of LipidFaBondType are declared in a different order
+    private static int bondTypeRank(LipidFaBondType bondType) {
+        return switch (bondType) {
+            case ETHER_PLASMANYL -> 0;
+            case ETHER_PLASMENYL -> 1;
+            case ETHER, ETHER_UNSPECIFIED -> 2;
+            default -> 3;
+        };
+    }
 
     public LipidMolecularSpecies(Headgroup _headgroup, KnownFunctionalGroups knownFunctionalGroups) {
         this(_headgroup, Collections.emptyList(), knownFunctionalGroups);
@@ -85,29 +117,34 @@ public class LipidMolecularSpecies extends LipidSpecies {
                 }
             }
             default -> {
-                boolean go_on = false;
-                for (FattyAcid fatty_acid : faList) {
-                    if (fatty_acid.numCarbon > 0) {
-                        go_on = true;
-                        break;
-                    }
+                List<FattyAcid> chains = faList.stream().filter(fatty_acid -> fatty_acid.numCarbon > 0).toList();
+                if (isChainOrderWithoutMeaning()) {
+                    chains = chains.stream().sorted(MOLECULAR_SPECIES_ORDER).toList();
                 }
-
-                if (go_on) {
-                    lipid_name.append(fa_headgroup_separator);
-                    int i = 0;
-                    for (FattyAcid fatty_acid : faList) {
-                        if (fatty_acid.numCarbon > 0) {
-                            if (i++ > 0) {
-                                lipid_name.append(fa_separator);
-                            }
-                            lipid_name.append(fatty_acid.toString(level));
-                        }
-                    }
+                String separator = fa_headgroup_separator;
+                for (FattyAcid fatty_acid : chains) {
+                    lipid_name.append(separator).append(fatty_acid.toString(level));
+                    separator = fa_separator;
                 }
             }
         }
         return lipid_name.toString();
+    }
+
+    /**
+     * Returns true, if the chains can be written in any order on molecular
+     * species level. The shorthand nomenclature defines the order by C-atoms
+     * for glycerolipids and glycerophospholipids. In the other categories, the
+     * order tells the chains apart, e.g. the long chain base or the alcohol of
+     * a wax ester comes first. The same applies to lipids for which only some
+     * chains are known, e.g. TG 16:0_36:3, where the sum of the other chains
+     * comes last.
+     */
+    private boolean isChainOrderWithoutMeaning() {
+        LipidCategory category = headGroup.getLipidCategory();
+        return (category == LipidCategory.GL || category == LipidCategory.GP)
+                && !N_ACYL_CHAIN_LAST.contains(headGroup.getClassName())
+                && faList.stream().noneMatch(fatty_acid -> fatty_acid.unresolvedHiddenFa);
     }
 
     @Override
