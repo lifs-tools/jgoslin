@@ -51,7 +51,8 @@ public class HmdbParser extends Parser<LipidAdduct> {
      * @param knownFunctionalGroups the known functional groups
      */
     public HmdbParser(KnownFunctionalGroups knownFunctionalGroups) {
-        this(knownFunctionalGroups, StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        super(Grammar.ofResource(DEFAULT_GRAMMAR));
+        this.knownFunctionalGroups = knownFunctionalGroups;
     }
 
     /**
@@ -61,7 +62,7 @@ public class HmdbParser extends Parser<LipidAdduct> {
      * {@link KnownFunctionalGroups}.
      */
     public HmdbParser() {
-        this(new KnownFunctionalGroups(), StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        this(new KnownFunctionalGroups());
     }
 
     @Override

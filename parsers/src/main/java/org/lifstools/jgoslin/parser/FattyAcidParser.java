@@ -47,14 +47,15 @@ public final class FattyAcidParser extends Parser<LipidAdduct> {
      * @param knownFunctionalGroups the known functional groups
      */
     public FattyAcidParser(KnownFunctionalGroups knownFunctionalGroups) {
-        this(knownFunctionalGroups, StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        super(Grammar.ofResource(DEFAULT_GRAMMAR));
+        this.knownFunctionalGroups = knownFunctionalGroups;
     }
 
     /**
      * Create a new instance of a {@link FattyAcidParser} with default grammar {@link FattyAcidParser#DEFAULT_GRAMMAR} and default quote {@link StringFunctions#DEFAULT_QUOTE} and default {@link KnownFunctionalGroups}.
      */    
     public FattyAcidParser() {
-        this(new KnownFunctionalGroups(), StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        this(new KnownFunctionalGroups());
     }
 
     @Override

@@ -46,8 +46,24 @@ public abstract class BaseParserEventHandler<T> {
         ruleNames = new HashSet<>();
     }
 
+    /**
+     * Adds the rule names of a grammar. The set of the grammar is used as is,
+     * unless the handler already has names of another grammar.
+     */
+    final void addRuleNames(Set<String> grammarRuleNames) {
+        if (ruleNames.isEmpty()) {
+            ruleNames = grammarRuleNames;
+        } else if (ruleNames != grammarRuleNames) {
+            ruleNames = new HashSet<>(ruleNames);
+            ruleNames.addAll(grammarRuleNames);
+        }
+    }
+
     // checking if all registered events are reasonable and orrur as rules in the grammar
     protected void sanityCheck(Parser<T> parser) {
+        if (parser != null && parser.grammar.eventNames.containsAll(registeredEvents.keySet())) {
+            return;
+        }
         for (String event_name : registeredEvents.keySet()) {
             if (!event_name.endsWith("_pre_event") && !event_name.endsWith("_post_event")) {
                 throw new ConstraintViolationException("Parser event handler error: event '" + event_name + "' does not contain the suffix '_pre_event' or '_post_event'");

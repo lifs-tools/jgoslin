@@ -52,7 +52,8 @@ public class SwissLipidsParser extends Parser<LipidAdduct> {
      * @param knownFunctionalGroups the known functional groups
      */
     public SwissLipidsParser(KnownFunctionalGroups knownFunctionalGroups) {
-        this(knownFunctionalGroups, StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        super(Grammar.ofResource(DEFAULT_GRAMMAR));
+        this.knownFunctionalGroups = knownFunctionalGroups;
     }
 
     /**
@@ -62,7 +63,7 @@ public class SwissLipidsParser extends Parser<LipidAdduct> {
      * {@link KnownFunctionalGroups}.
      */
     public SwissLipidsParser() {
-        this(new KnownFunctionalGroups(), StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        this(new KnownFunctionalGroups());
     }
 
     @Override
