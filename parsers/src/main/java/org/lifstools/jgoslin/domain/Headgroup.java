@@ -18,12 +18,12 @@ package org.lifstools.jgoslin.domain;
 import com.fasterxml.jackson.annotation.JsonGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import static java.util.Map.entry;
+import java.util.Set;
 
 /**
  * This class represents functional head groups of lipids. This is where the
@@ -61,7 +61,7 @@ public final class Headgroup {
         ClassString = Collections.unmodifiableMap(classString);
     }
 
-    public final static HashSet<String> exceptionHeadgroups = new HashSet<>(Arrays.asList("Cer", "SPB"));
+    public final static Set<String> exceptionHeadgroups = Set.of("Cer", "SPB");
     private final static KnownFunctionalGroups knownFunctionalGroups = new KnownFunctionalGroups();
 
     private String headgroup;
@@ -84,31 +84,31 @@ public final class Headgroup {
             entry(LipidCategory.SL, "SL")
     );
     
-    private static final Map<String, ArrayList<String>> GLYCO_TABLE = Map.ofEntries(
-        entry("ga2", new ArrayList<String>(Arrays.asList("GalNAc", "Gal", "Glc"))),
-        entry("gb3", new ArrayList<String>(Arrays.asList("Gal", "Gal", "Glc"))),
-        entry("gb4", new ArrayList<String>(Arrays.asList("GalNAc", "Gal", "Gal", "Glc"))),
-        entry("gd1", new ArrayList<String>(Arrays.asList("Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gd1a", new ArrayList<String>(Arrays.asList("Hex", "Hex", "Hex", "HexNAc", "NeuAc", "NeuAc"))),
-        entry("gd2", new ArrayList<String>(Arrays.asList("GalNAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gd3", new ArrayList<String>(Arrays.asList("NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gm1", new ArrayList<String>(Arrays.asList("Gal", "GalNAc", "NeuAc", "Gal", "Glc"))),
-        entry("gm2", new ArrayList<String>(Arrays.asList("GalNAc", "NeuAc", "Gal", "Glc"))),
-        entry("gm3", new ArrayList<String>(Arrays.asList("NeuAc", "Gal", "Glc"))),
-        entry("gm4", new ArrayList<String>(Arrays.asList("NeuAc", "Gal"))),
-        entry("gp1", new ArrayList<String>(Arrays.asList("NeuAc", "NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gq1", new ArrayList<String>(Arrays.asList("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gt1", new ArrayList<String>(Arrays.asList("Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gt2", new ArrayList<String>(Arrays.asList("GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gt3", new ArrayList<String>(Arrays.asList("NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gd0a", new ArrayList<String>(Arrays.asList("HexNAc", "Hex", "NeuAc", "HexNAc", "Hex", "NeuAc", "Hex"))),
-        entry("gd1b", new ArrayList<String>(Arrays.asList("Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gq1b", new ArrayList<String>(Arrays.asList("NeuAc", "NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gt1b", new ArrayList<String>(Arrays.asList("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gd1a-ac", new ArrayList<String>(Arrays.asList("Hex", "Hex", "Hex", "HexNAc", "NeuAc", "NeuAc", "NeuAc"))),
-        entry("gq1-ac", new ArrayList<String>(Arrays.asList("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gt1b-ac", new ArrayList<String>(Arrays.asList("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))),
-        entry("gt3-ac", new ArrayList<String>(Arrays.asList("NeuAc", "NeuAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")))
+    private static final Map<String, List<String>> GLYCO_TABLE = Map.ofEntries(
+        entry("ga2", List.of("GalNAc", "Gal", "Glc")),
+        entry("gb3", List.of("Gal", "Gal", "Glc")),
+        entry("gb4", List.of("GalNAc", "Gal", "Gal", "Glc")),
+        entry("gd1", List.of("Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gd1a", List.of("Hex", "Hex", "Hex", "HexNAc", "NeuAc", "NeuAc")),
+        entry("gd2", List.of("GalNAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gd3", List.of("NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gm1", List.of("Gal", "GalNAc", "NeuAc", "Gal", "Glc")),
+        entry("gm2", List.of("GalNAc", "NeuAc", "Gal", "Glc")),
+        entry("gm3", List.of("NeuAc", "Gal", "Glc")),
+        entry("gm4", List.of("NeuAc", "Gal")),
+        entry("gp1", List.of("NeuAc", "NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gq1", List.of("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gt1", List.of("Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gt2", List.of("GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gt3", List.of("NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gd0a", List.of("HexNAc", "Hex", "NeuAc", "HexNAc", "Hex", "NeuAc", "Hex")),
+        entry("gd1b", List.of("Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gq1b", List.of("NeuAc", "NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gt1b", List.of("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gd1a-ac", List.of("Hex", "Hex", "Hex", "HexNAc", "NeuAc", "NeuAc", "NeuAc")),
+        entry("gq1-ac", List.of("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gt1b-ac", List.of("NeuAc", "Gal", "GalNAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc")),
+        entry("gt3-ac", List.of("NeuAc", "NeuAc", "NeuAc", "NeuAc", "NeuAc", "Gal", "Glc"))
     );
 
     public Headgroup(String _headgroup) {

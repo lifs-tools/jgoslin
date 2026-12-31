@@ -113,6 +113,8 @@ public class HeadgroupTest {
         assertThrows(UnsupportedOperationException.class, () -> Headgroup.StringCategory.put("PC", LipidCategory.GL));
         assertThrows(UnsupportedOperationException.class, () -> Headgroup.StringClass.put("PC", 0));
         assertThrows(UnsupportedOperationException.class, () -> Headgroup.ClassString.put(0, "PC"));
+        assertThrows(UnsupportedOperationException.class, () -> Headgroup.CategoryString.put(LipidCategory.GP, "GL"));
+        assertThrows(UnsupportedOperationException.class, () -> Headgroup.exceptionHeadgroups.add("PC"));
     }
 
     private static URL[] classPath() throws Exception {
