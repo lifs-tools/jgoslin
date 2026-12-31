@@ -34,9 +34,33 @@ import static java.util.Map.entry;
  */
 public final class Headgroup {
     
-    public final static HashMap<String, LipidCategory> StringCategory = new HashMap<>();
-    public final static HashMap<String, Integer> StringClass = new HashMap<>();
-    public final static HashMap<Integer, String> ClassString = new HashMap<>();
+    /**
+     * Unmodifiable lookup tables, derived from {@link LipidClasses}. They are
+     * filled once, when this class is initialized, so that they are complete
+     * before any thread can read them.
+     */
+    public final static Map<String, LipidCategory> StringCategory;
+    public final static Map<String, Integer> StringClass;
+    public final static Map<Integer, String> ClassString;
+
+    static {
+        Map<String, LipidCategory> stringCategory = new HashMap<>();
+        Map<String, Integer> stringClass = new HashMap<>();
+        Map<Integer, String> classString = new HashMap<>();
+        int l_class = 0;
+        for (LipidClassMeta lipid_class : LipidClasses.getInstance()) {
+            for (String hg : lipid_class.synonyms) {
+                stringCategory.put(hg, lipid_class.lipidCategory);
+                stringClass.put(hg, l_class);
+            }
+            classString.put(l_class, lipid_class.synonyms.get(0));
+            l_class += 1;
+        }
+        StringCategory = Collections.unmodifiableMap(stringCategory);
+        StringClass = Collections.unmodifiableMap(stringClass);
+        ClassString = Collections.unmodifiableMap(classString);
+    }
+
     public final static HashSet<String> exceptionHeadgroups = new HashSet<>(Arrays.asList("Cer", "SPB"));
     private final static KnownFunctionalGroups knownFunctionalGroups = new KnownFunctionalGroups();
 
@@ -142,42 +166,14 @@ public final class Headgroup {
     }
 
     public static LipidCategory getCategory(String _headgroup) {
-        if (StringCategory.isEmpty()) {
-
-            for (LipidClassMeta lipid_class : LipidClasses.getInstance()) {
-                LipidCategory category = lipid_class.lipidCategory;
-                lipid_class.synonyms.forEach(hg -> {
-                    StringCategory.put(hg, category);
-                });
-            }
-        }
-
         return StringCategory.containsKey(_headgroup) ? StringCategory.get(_headgroup) : LipidCategory.UNDEFINED;
     }
 
     public static int getClass(String _headgroup) {
-
-        if (StringClass.isEmpty()) {
-            int l_class = 0;
-            for (LipidClassMeta lipid_class : LipidClasses.getInstance()) {
-                for (String hg : lipid_class.synonyms) {
-                    StringClass.put(hg, l_class);
-                }
-                l_class += 1;
-            }
-        }
-
         return StringClass.containsKey(_headgroup) ? (int) StringClass.get(_headgroup) : LipidClasses.UNDEFINED_CLASS;
     }
 
     public static String getClassString(int _lipid_class) {
-        if (ClassString.isEmpty()) {
-            int l_class = 0;
-            for (LipidClassMeta lipid_class : LipidClasses.getInstance()) {
-                ClassString.put(l_class++, lipid_class.synonyms.get(0));
-            }
-        }
-
         return ClassString.containsKey(_lipid_class) ? ClassString.get(_lipid_class) : "UNDEFINED";
     }
 
