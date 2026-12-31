@@ -100,7 +100,7 @@ public class HmdbParserTest {
         assertEquals("DG 20:0;18Me/20:5(5Z,8Z,10E,14Z,17Z);12oxo/0:0", l.getLipidString(LipidLevel.FULL_STRUCTURE));
         assertEquals("DG 20:0;Me/20:5(5,8,10,14,17);oxo/0:0", l.getLipidString(LipidLevel.STRUCTURE_DEFINED));
         assertEquals("DG 21:0/20:6;O/0:0", l.getLipidString(LipidLevel.SN_POSITION));
-        assertEquals("DG 21:0_20:6;O", l.getLipidString(LipidLevel.MOLECULAR_SPECIES));
+        assertEquals("DG 20:6;O_21:0", l.getLipidString(LipidLevel.MOLECULAR_SPECIES));
         assertEquals("DG 41:6;O", l.getLipidString(LipidLevel.SPECIES));
         assertEquals("C44H74O6", l.getSumFormula());
 

@@ -124,7 +124,7 @@ public class LipidParserTest {
 
         // SwissLipids partially resolved triacylglycerol
         l = parser.parse("TG 48:1-FA16:0");
-        assertEquals("TG 32:1_16:0", l.getLipidString());
+        assertEquals("TG 16:0_32:1", l.getLipidString());
         assertEquals(LipidLevel.MOLECULAR_SPECIES, l.getLipidLevel());
         assertEquals("C51H96O6", l.getSumFormula());
 
