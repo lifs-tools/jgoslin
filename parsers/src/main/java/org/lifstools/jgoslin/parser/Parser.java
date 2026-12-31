@@ -71,18 +71,22 @@ public abstract class Parser<T> {
     protected static final String EOF_RULE_NAME = "EOF";
 
     protected long nextFreeRuleIndex;
-    protected final HashMap<Character, HashSet<Long>> TtoNT = new HashMap<>();
-    protected final HashMap<Character, Long> originalTtoNT = new HashMap<>();
-    protected final HashMap<String, Long> ruleToNT = new HashMap<>();
-    protected final HashMap<Long, HashSet<Long>> NTtoNT = new HashMap<>();
-    protected final HashMap<Long, String> NTtoRule = new HashMap<>();
-    protected final HashMap<Long, ArrayList<Long>> substitution = new HashMap<>();
-    protected final ArrayList<Bitfield> rightPair = new ArrayList<>();
+    // These collections are shared by all parsers that use the same default
+    // grammar. They must not be changed after the grammar was read.
+    protected final HashMap<Character, HashSet<Long>> TtoNT;
+    protected final HashMap<Character, Long> originalTtoNT;
+    protected final HashMap<String, Long> ruleToNT;
+    protected final HashMap<Long, HashSet<Long>> NTtoNT;
+    protected final HashMap<Long, String> NTtoRule;
+    protected final HashMap<Long, ArrayList<Long>> substitution;
+    protected final ArrayList<Bitfield> rightPair;
     protected int avgPair;
     protected char quote;
     protected String grammarName = "";
     protected boolean usedEof = false;
     protected static final char DEFAULT_QUOTE = '\'';
+    // the content of the collections above, prepared for parsing
+    Grammar grammar;
 
     /**
      * Create a parser without a grammar, for parsers that do not use the CYK
@@ -93,6 +97,34 @@ public abstract class Parser<T> {
      */
     protected Parser() {
         this.quote = DEFAULT_QUOTE;
+        TtoNT = new HashMap<>();
+        originalTtoNT = new HashMap<>();
+        ruleToNT = new HashMap<>();
+        NTtoNT = new HashMap<>();
+        NTtoRule = new HashMap<>();
+        substitution = new HashMap<>();
+        rightPair = new ArrayList<>();
+        grammar = new Grammar(this);
+    }
+
+    /**
+     * Create a parser for a grammar that was already read.
+     *
+     * @param grammar the grammar
+     */
+    Parser(Grammar grammar) {
+        this.quote = StringFunctions.DEFAULT_QUOTE;
+        this.grammar = grammar;
+        nextFreeRuleIndex = grammar.nextFreeRuleIndex;
+        TtoNT = grammar.TtoNT;
+        originalTtoNT = grammar.originalTtoNT;
+        ruleToNT = grammar.ruleToNT;
+        NTtoNT = grammar.NTtoNT;
+        NTtoRule = grammar.NTtoRule;
+        substitution = grammar.substitution;
+        rightPair = grammar.rightPair;
+        grammarName = grammar.grammarName;
+        usedEof = grammar.usedEof;
     }
 
     public Parser(String grammarContent) {
@@ -100,6 +132,7 @@ public abstract class Parser<T> {
     }
 
     public Parser(String grammarContent, char _quote) {
+        this();
         this.quote = (_quote != 0) ? _quote : DEFAULT_QUOTE;
         readGrammar(grammarContent);
     }
@@ -113,13 +146,13 @@ public abstract class Parser<T> {
         throw new ConstraintViolationException("Error: grammar is too big.");
     }
 
-    protected final void readGrammar(String grammar) {
+    protected final void readGrammar(String grammarContent) {
         nextFreeRuleIndex = START_RULE;
         grammarName = "";
         usedEof = false;
 
         // interpret the rules and create the structure for parsing
-        ArrayList<String> rules = extract_text_based_rules(grammar, quote);
+        ArrayList<String> rules = extract_text_based_rules(grammarContent, quote);
         ArrayList<String> tokens = StringFunctions.splitString(rules.get(0), ' ', quote);
         grammarName = tokens.get(1);
 
@@ -341,6 +374,7 @@ public abstract class Parser<T> {
             }
             rightPair.get((int) ((kv.getKey() >>> SHIFT))).add((int) (kv.getKey() & MASK));
         }
+        this.grammar = new Grammar(this);
     }
 
     protected ArrayList<String> extract_text_based_rules(String grammar, char _quote) {
@@ -603,9 +637,8 @@ public abstract class Parser<T> {
 
     protected void raise_events(TreeNode node, BaseParserEventHandler parserEventHandler) {
         if (node != null) {
-            String node_rule_name = node.fire_event ? NTtoRule.get(node.rule_index) : "";
             if (node.fire_event) {
-                parserEventHandler.handleEvent(node_rule_name + "_pre_event", node);
+                parserEventHandler.handleEvent(grammar.preEvent(node.rule_index), node);
             }
 
             if (node.left != null) { // node.terminal is != None when node is leaf
@@ -616,7 +649,7 @@ public abstract class Parser<T> {
             }
 
             if (node.fire_event) {
-                parserEventHandler.handleEvent(node_rule_name + "_post_event", node);
+                parserEventHandler.handleEvent(grammar.postEvent(node.rule_index), node);
             }
         }
     }
@@ -638,14 +671,14 @@ public abstract class Parser<T> {
 
         if ((bottom_rule != top_rule) && (substitution.containsKey(subst_key))) {
             for (long rule_index : substitution.get(subst_key)) {
-                node.left = new TreeNode(rule_index, NTtoRule.containsKey(rule_index));
+                node.left = new TreeNode(rule_index, grammar.isNamed(rule_index));
                 node = node.left;
             }
         }
 
         if (dp_node.left != null) { // None => leaf
-            node.left = new TreeNode(dp_node.rule_index_1, NTtoRule.containsKey(dp_node.rule_index_1));
-            node.right = new TreeNode(dp_node.rule_index_2, NTtoRule.containsKey(dp_node.rule_index_2));
+            node.left = new TreeNode(dp_node.rule_index_1, grammar.isNamed(dp_node.rule_index_1));
+            node.right = new TreeNode(dp_node.rule_index_2, grammar.isNamed(dp_node.rule_index_2));
             fill_tree(node.left, dp_node.left);
             fill_tree(node.right, dp_node.right);
         } else {
@@ -691,9 +724,7 @@ public abstract class Parser<T> {
         parserEventHandler.content = null;
 
         // adding all rule names into the event handler
-        for (Entry<String, Long> rule_name : ruleToNT.entrySet()) {
-            parserEventHandler.ruleNames.add(rule_name.getKey());
-        }
+        parserEventHandler.addRuleNames(grammar.ruleNames);
 
         parserEventHandler.sanityCheck(this);
         try {
@@ -728,102 +759,104 @@ public abstract class Parser<T> {
     }
 
     protected Optional<ParsingErrors> parse_regular(String text_to_parse, BaseParserEventHandler<T> parserEventHandler) {
-        boolean wordInGrammar = false;
-
         int n = text_to_parse.length();
-        // dp stands for dynamic programming, nothing else
-        ArrayList< ArrayList< HashMap<Long, DPNode>>> DP = new ArrayList<>();
-
-        // Ks is a lookup, which fields in the DP are filled
-        Bitfield[] Ks = new Bitfield[n];
-
-        // init the tables
         for (int i = 0; i < n; ++i) {
-            ArrayList< HashMap<Long, DPNode>> list = new ArrayList<>();
-            for (int j = 0; j < n - i; ++j) {
-                list.add(new HashMap<>());
+            if (grammar.rulesOf(text_to_parse.charAt(i)) == null) {
+                return Optional.empty();
             }
-            DP.add(list);
-            Ks[i] = new Bitfield(n);
         }
 
-        boolean requirement_fulfilled = true;
+        ParseTable table = new ParseTable(n, (int) nextFreeRuleIndex);
+        // a lookup, which cells of the table are filled, by the start of the section
+        int words = (n + 63) >>> 6;
+        long[] filled = new long[n * words];
+
         for (int i = 0; i < n; ++i) {
             char c = text_to_parse.charAt(i);
-            if (!TtoNT.containsKey(c)) {
-                requirement_fulfilled = false;
-                break;
+            for (int rule : grammar.rulesOf(c)) {
+                table.addToCurrentCell(rule, table.addNode(c, rule, -1, -1));
             }
-
-            for (long T_rule_index : TtoNT.get(c)) {
-                DPNode dp_node = new DPNode(c, T_rule_index, null, null);
-                DP.get(i).get(0).put(T_rule_index, dp_node);
-            }
-            Ks[i].add(0);
+            table.finishCell();
+            filled[i * words] = 1L;
         }
 
-        if (requirement_fulfilled) {
-            for (int i = 1; i < n; ++i) {
-                int im1 = i - 1;
-
-                for (int j = 0; j < n - i; ++j) {
-
-                    ArrayList< HashMap<Long, DPNode>> DPj = DP.get(j);
-                    HashMap<Long, DPNode> DPji = DPj.get(i);
-                    int jp1 = j + 1;
-
-                    Ks[j].resetIterator();
-                    while (Ks[j].hasNext()) {
-                        int k = Ks[j].next();
-                        int jpok = jp1 + k;
-                        int im1mk = im1 - k;
-                        if (Ks[jpok].find(im1mk)) {
-                            for (Entry<Long, DPNode> index_pair_1 : DP.get(j).get(k).entrySet()) {
-                                Bitfield b = rightPair.get((int) (long) index_pair_1.getKey());
-                                for (Entry<Long, DPNode> index_pair_2 : DP.get(jpok).get(im1mk).entrySet()) {
-                                    if (b.find((int) (long) index_pair_2.getKey())) {
-                                        long key = compute_rule_key(index_pair_1.getKey(), index_pair_2.getKey());
-
-                                        DPNode content = new DPNode(index_pair_1.getKey(), index_pair_2.getKey(), index_pair_1.getValue(), index_pair_2.getValue());
-                                        for (long rule_index : NTtoNT.get(key)) {
-                                            if (!DPji.containsKey(rule_index)) {
-                                                DPji.put(rule_index, content);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                    }
-                    if (DPji.size() > 0) {
-                        Ks[j].add(i);
-                    }
+        for (int i = 1; i < n; ++i) {
+            for (int j = 0; j < n - i; ++j) {
+                if (fillCell(table, filled, words, j, i)) {
+                    filled[j * words + (i >>> 6)] |= 1L << (i & 63);
                 }
+                table.finishCell();
             }
+        }
 
-            for (int i = n - 1; i > 0; --i) {
-                if (DP.get(0).get(i).containsKey(START_RULE)) {
-                    wordInGrammar = true;
-                    TreeNode parse_tree = new TreeNode(START_RULE, NTtoRule.containsKey(START_RULE));
-                    fill_tree(parse_tree, DP.get(0).get(i).get(START_RULE));
+        for (int i = n - 1; i > 0; --i) {
+            int cell = table.cell(0, i);
+            for (int entry = table.firstEntry(cell); entry < table.endEntry(cell); ++entry) {
+                if (table.entryRules[entry] == START_RULE) {
+                    TreeNode parse_tree = new TreeNode(START_RULE, grammar.isNamed(START_RULE));
+                    fill_tree(parse_tree, toDPNode(table, table.entryNodes[entry]));
                     raise_events(parse_tree, parserEventHandler);
-                    break;
+                    return Optional.empty();
                 }
             }
+        }
 
-            if (!wordInGrammar) {
-                for (int i = n - 1; i > 0; --i) {
-                    if (DP.get(0).get(i).size() > 0) {
-                        long first_rule = DP.get(0).get(i).keySet().iterator().next();
-
-                        TreeNode parse_tree = new TreeNode(first_rule, NTtoRule.containsKey(first_rule));
-                        fill_tree(parse_tree, DP.get(0).get(i).get(first_rule));
-                        return Optional.of(new ParsingErrors(wordInGrammar, parse_tree.getText()));
-                    }
-                }
+        // the longest section from the start of the text that a rule produces
+        for (int i = n - 1; i > 0; --i) {
+            int cell = table.cell(0, i);
+            if (table.firstEntry(cell) < table.endEntry(cell)) {
+                return Optional.of(new ParsingErrors(false, text_to_parse.substring(0, i + 1)));
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Adds all rules to the current cell that produce the section of the text
+     * with the given start and length (minus one), by combining the rules of
+     * each two sections that it can be divided into.
+     */
+    private boolean fillCell(ParseTable table, long[] filled, int words, int start, int length) {
+        boolean cellFilled = false;
+        for (int word = 0; word <= (length - 1) >>> 6; ++word) {
+            for (long bits = filled[start * words + word]; bits != 0; bits &= bits - 1) {
+                int k = (word << 6) + Long.numberOfTrailingZeros(bits);
+                int rightCell = table.cell(start + 1 + k, length - 1 - k);
+                int rightStart = table.firstEntry(rightCell);
+                int rightEnd = table.endEntry(rightCell);
+                if (rightStart == rightEnd) {
+                    continue;
+                }
+                int leftCell = table.cell(start, k);
+                int leftEnd = table.endEntry(leftCell);
+                for (int left = table.firstEntry(leftCell); left < leftEnd; ++left) {
+                    int leftRule = table.entryRules[left];
+                    Bitfield rightRules = rightPair.get(leftRule);
+                    for (int right = rightStart; right < rightEnd; ++right) {
+                        int rightRule = table.entryRules[right];
+                        if (rightRules.find(rightRule)) {
+                            int node = -1;
+                            for (int rule : grammar.rulesOf(leftRule, rightRule)) {
+                                if (!table.currentCellContains(rule)) {
+                                    if (node == -1) {
+                                        node = table.addNode(leftRule, rightRule, table.entryNodes[left], table.entryNodes[right]);
+                                    }
+                                    table.addToCurrentCell(rule, node);
+                                    cellFilled = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return cellFilled;
+    }
+
+    private DPNode toDPNode(ParseTable table, int node) {
+        if (node == -1) {
+            return null;
+        }
+        return new DPNode(table.rule1(node), table.rule2(node), toDPNode(table, table.left(node)), toDPNode(table, table.right(node)));
     }
 }

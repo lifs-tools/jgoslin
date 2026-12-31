@@ -53,7 +53,8 @@ public final class LDAParser extends Parser<LipidAdduct> {
      * @param knownFunctionalGroups the known functional groups
      */
     public LDAParser(KnownFunctionalGroups knownFunctionalGroups) {
-        this(knownFunctionalGroups, StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        super(Grammar.ofResource(DEFAULT_GRAMMAR));
+        this.knownFunctionalGroups = knownFunctionalGroups;
     }
 
     /**
@@ -63,7 +64,7 @@ public final class LDAParser extends Parser<LipidAdduct> {
      * {@link KnownFunctionalGroups}.
      */
     public LDAParser() {
-        this(new KnownFunctionalGroups(), StringFunctions.getResourceAsString(DEFAULT_GRAMMAR), StringFunctions.DEFAULT_QUOTE);
+        this(new KnownFunctionalGroups());
     }
 
     @Override
