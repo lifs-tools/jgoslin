@@ -37,7 +37,7 @@ jobs:
         ./mvnw -q -v > /dev/null
         echo "RELEASE_VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout | tr -d '\n')" >> $GITHUB_ENV
     - name: Restore Maven cache
-      uses: skjolber/maven-cache-github-action@v3.1.2
+      uses: skjolber/maven-cache-github-action@v4.0.1
       with:
         step: restore
     - name: Build with Maven
@@ -67,6 +67,6 @@ jobs:
             jf mvn -B deploy -DskipTests -Pjfrog --file pom.xml
             jf rt bp
     - name: Save Maven cache
-      uses: skjolber/maven-cache-github-action@v3.1.2
+      uses: skjolber/maven-cache-github-action@v4.0.1
       with:
         step: save
