@@ -2,7 +2,7 @@
 
 Release notes of earlier versions are on the [releases page](https://github.com/lifs-tools/jgoslin/releases).
 
-## 2.4.0 (not released yet)
+## 2.4.0 (2026-12-31)
 
 jgoslin 2.4.0 writes the chains of molecular species in a fixed order, is safe to use from several threads from the first name on, and parses 5 to 6 times faster.
 
